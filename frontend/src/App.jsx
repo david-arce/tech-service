@@ -26,11 +26,11 @@ import WelcomePage from './pages/WelcomePage.jsx';
 // Un solo despliegue de Railway responde en varios dominios, y cada uno
 // muestra una parte distinta de la aplicación:
 //
-//   portal.tekiosoluciones.com  → cara pública para el CLIENTE:
+//   portal.tuempresa.com  → cara pública para el CLIENTE:
 //                                 agendar cita y consultar su servicio
-//   panel.tekiosoluciones.com   → panel interno para el PERSONAL:
+//   panel.tuempresa.com   → panel interno para el PERSONAL:
 //                                 login, dashboard y toda la operación
-//   www.tekiosoluciones.com     → portada temporal. El dominio principal
+//   www.tuempresa.com     → portada temporal. El dominio principal
 //                                 queda RESERVADO para el futuro sitio
 //                                 institucional; ya no sirve el panel.
 //
@@ -49,8 +49,8 @@ const normalizeHost = (value) =>
     .replace(/^https?:\/\//, '')
     .replace(/\/.*$/, '');
 
-const CLIENT_PORTAL_HOST = normalizeHost(import.meta.env.VITE_CLIENT_PORTAL_DOMAIN) || 'portal.tekiosoluciones.com';
-const STAFF_PANEL_HOST = normalizeHost(import.meta.env.VITE_STAFF_PANEL_DOMAIN) || 'panel.tekiosoluciones.com';
+const CLIENT_PORTAL_HOST = normalizeHost(import.meta.env.VITE_CLIENT_PORTAL_DOMAIN) || 'portal.tuempresa.com';
+const STAFF_PANEL_HOST = normalizeHost(import.meta.env.VITE_STAFF_PANEL_DOMAIN) || 'panel.tuempresa.com';
 
 const currentHost = () => normalizeHost(typeof window !== 'undefined' ? window.location.hostname : '');
 
@@ -73,7 +73,7 @@ const isClientPortal = () => currentHost() === CLIENT_PORTAL_HOST;
 const isStaffPanel = () => currentHost() === STAFF_PANEL_HOST;
 const isFullApp = () => forcedMode === 'full' || isLocalhost();
 
-// En portal.tekiosoluciones.com SOLO existen estas dos rutas públicas:
+// En portal.tuempresa.com SOLO existen estas dos rutas públicas:
 // agendar cita y consultar el estado del servicio. Cualquier otra dirección
 // (incluido /login o /ordenes) redirige de vuelta al formulario: ese
 // subdominio es exclusivamente la puerta de entrada del cliente, no una
@@ -105,7 +105,7 @@ function ClientPortalRoutes() {
   );
 }
 
-// En panel.tekiosoluciones.com vive el panel interno completo. Las páginas
+// En panel.tuempresa.com vive el panel interno completo. Las páginas
 // públicas de cliente (agendar cita, seguimiento) NO se exponen aquí: si
 // alguien las pide, se le redirige al portal del cliente, que es su lugar.
 // Así cada dominio tiene un propósito claro y sin solapamiento.
@@ -189,7 +189,7 @@ function ExternalRedirect({ to }) {
   return null;
 }
 
-// Dominio principal (www.tekiosoluciones.com): RESERVADO para el futuro
+// Dominio principal (www.tuempresa.com): RESERVADO para el futuro
 // sitio institucional. Por ahora muestra solo una portada que encamina a
 // clientes y personal a sus respectivos subdominios; el panel interno YA NO
 // se sirve desde aquí.

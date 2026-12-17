@@ -1,14 +1,14 @@
 import { CalendarClock, Search, LogIn } from 'lucide-react';
 import Logo from '../components/common/Logo.jsx';
 
-// Página de bienvenida del dominio principal (www.tekiosoluciones.com).
+// Página de bienvenida del dominio principal (www.tuempresa.com).
 //
 // Es un MARCADOR DE POSICIÓN temporal: el dominio principal queda reservado
 // para el futuro sitio institucional de la empresa. Mientras tanto, en vez
 // de dejarlo vacío o servir el panel interno, se muestra esta portada que
 // encamina a cada visitante a donde le corresponde:
-//   - clientes  → portal.tekiosoluciones.com
-//   - personal  → panel.tekiosoluciones.com
+//   - clientes  → portal.tuempresa.com
+//   - personal  → panel.tuempresa.com
 //
 // Cuando exista el sitio institucional, este componente se reemplaza por él
 // (o el dominio se apunta a otro servicio) sin tocar nada más de la app.

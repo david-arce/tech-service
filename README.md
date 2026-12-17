@@ -1,4 +1,4 @@
-# Tekio — Sistema de Gestión de Servicios Técnicos
+# TechService — Sistema de Gestión de Servicios Técnicos
 
 Aplicación web responsive para gestionar el ingreso de equipos y servicios en
 sitio, órdenes de servicio, citas, clientes, usuarios y roles de una empresa
@@ -13,13 +13,12 @@ de mantenimiento de computadoras, impresoras e instalación de cámaras/redes.
 - **Backend:** Node.js + NestJS + Prisma + PostgreSQL
 - **Frontend:** React + Vite + Tailwind CSS
 - **Autenticación:** JWT (access + refresh token con rotación)
-- **PDF/Tickets/QR:** Puppeteer + qrcode (fuente Comfortaa incrustada en base64)
+- **PDF/Tickets/QR:** Puppeteer + qrcode
 - **WhatsApp:** Meta Cloud API (WhatsApp Business), con plantillas separadas
   para clientes y para técnicos
 - **Correo:** API de Resend (recomendado, HTTPS) con SMTP clásico como
   respaldo automático
-- **Tipografía:** una sola fuente en todo el proyecto (Comfortaa, variable,
-  autoalojada — sin Google Fonts)
+- **Tipografía:** una sola fuente en todo el proyecto (Arial)
 - **Fotos de equipos:** almacenamiento en disco vía Multer + compresión con
   sharp (ver notas de producción sobre persistencia)
 
@@ -198,13 +197,11 @@ configurado.
 
 ## Tipografía
 
-Una sola fuente (Comfortaa, variable, peso 300–700) autoalojada desde
-`frontend/public/fonts/`. Las cuatro claves de Tailwind (`display`,
-`heading`, `sans`, `mono`) apuntan todas a la misma familia. El PDF generado
-por Puppeteer **incrusta la fuente como base64** directamente en el HTML
-(`backend/src/modules/pdf/assets/comfortaa-font.ts`), porque el navegador
-headless del servidor no tiene acceso a las fuentes del frontend ni garantía
-de red hacia una URL pública.
+Una sola fuente en todo el proyecto: **Arial** (con `Helvetica` y
+`sans-serif` como respaldo). Las cuatro claves de Tailwind (`display`,
+`heading`, `sans`, `mono`) apuntan a la misma pila, y las plantillas HTML de
+los PDF (Puppeteer) y de los correos usan la misma. Al ser una fuente del
+sistema no hay archivos de fuente que alojar ni incrustar.
 
 ## Tickets y PDF: seguimiento por tramos
 

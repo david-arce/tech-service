@@ -3,7 +3,6 @@ import { readFile } from 'fs/promises';
 import { resolve, basename } from 'path';
 import * as puppeteer from 'puppeteer';
 import * as QRCode from 'qrcode';
-import { COMFORTAA_FONT_BASE64 } from './assets/comfortaa-font';
 
 // Genera los PDF de la orden a partir de plantillas HTML renderizadas con
 // Puppeteer. Este enfoque (HTML -> PDF) permite diseñar el documento con CSS
@@ -23,7 +22,7 @@ export class PdfService {
   // no puede cargar imágenes desde localhost ni desde el disco local.
   private get branding() {
     return {
-      companyName: process.env.COMPANY_NAME || 'Tekio',
+      companyName: process.env.COMPANY_NAME || 'TechService',
       logoUrl: process.env.COMPANY_LOGO_URL || '',
     };
   }
@@ -32,7 +31,7 @@ export class PdfService {
   // backend no tiene acceso a las variables VITE_* del frontend, así que se
   // configura aparte con su propia variable de entorno.
   private get clientPortalUrl(): string {
-    return (process.env.CLIENT_PORTAL_URL || 'https://portal.tekiosoluciones.com').replace(/\/$/, '');
+    return (process.env.CLIENT_PORTAL_URL || 'https://portal.tuempresa.com').replace(/\/$/, '');
   }
 
   // Ticket para impresora térmica de 3 pulgadas (rollo de 80 mm)
@@ -284,21 +283,11 @@ export class PdfService {
         <head>
           <meta charset="utf-8" />
           <style>
-            /* Misma fuente de marca que el resto del proyecto (Comfortaa,
-               autoalojada). Se incrusta como base64 en vez de referenciarla
-               por URL: Puppeteer renderiza en un navegador headless dentro
-               del servidor, sin garantía de acceso de red a un dominio
-               público, así que la fuente debe ser autosuficiente. */
-            @font-face {
-              font-family: 'Comfortaa';
-              src: url('data:font/woff2;base64,${COMFORTAA_FONT_BASE64}') format('woff2-variations');
-              font-weight: 300 700;
-              font-style: normal;
-            }
+            /* Misma fuente que el resto del proyecto (Arial) */
             ${esTermica ? '@page { size: 80mm auto; margin: 0; }' : ''}
             * { box-sizing: border-box; }
             body {
-              font-family: 'Comfortaa', Arial, Helvetica, sans-serif;
+              font-family: Arial, Helvetica, sans-serif;
               margin: 0;
               color: #000;
               font-size: ${esTermica ? '10px' : '9.5px'};
@@ -473,15 +462,8 @@ export class PdfService {
         <head>
           <meta charset="utf-8" />
           <style>
-            /* Misma fuente de marca incrustada que usa el ticket y el A4 */
-            @font-face {
-              font-family: 'Comfortaa';
-              src: url('data:font/woff2;base64,${COMFORTAA_FONT_BASE64}') format('woff2-variations');
-              font-weight: 300 700;
-              font-style: normal;
-            }
             @page { size: 60mm 40mm; margin: 0; }
-            body { font-family: 'Comfortaa', Arial, Helvetica, sans-serif; margin: 0; padding: 2mm;
+            body { font-family: Arial, Helvetica, sans-serif; margin: 0; padding: 2mm;
                    display: flex; align-items: center; gap: 2mm; }
             img { width: 22mm; height: 22mm; }
             .info { font-size: 7px; line-height: 1.3; overflow: hidden; }

@@ -1,23 +1,8 @@
 /* ==========================================
-   TIPOGRAFÍA DE MARCA
-   Una sola fuente en todo el proyecto: Comfortaa, autoalojada desde
-   public/fonts (sin depender de Google Fonts ni de ningún CDN externo).
+   TIPOGRAFÍA
+   Una sola fuente en todo el proyecto: Arial (fuente del sistema, no
+   requiere archivos ni CDN externos). Se define en tailwind.config.js.
    ========================================== */
-
-/* Comfortaa es una fuente VARIABLE: un solo archivo cubre todo el rango de
-   pesos (300 a 700, confirmado en los metadatos del propio archivo), así
-   que basta con UNA declaración @font-face — a diferencia de una fuente
-   estática, donde cada peso necesita su propio archivo. El navegador
-   interpola el peso exacto que pida cada clase de Tailwind (font-normal,
-   font-medium, font-semibold) dentro de ese rango. */
-@font-face {
-  font-family: 'Comfortaa';
-  src: url('/fonts/Comfortaa-Variable.woff2') format('woff2-variations'),
-       url('/fonts/Comfortaa-Variable.ttf') format('truetype-variations');
-  font-weight: 300 700;
-  font-style: normal;
-  font-display: swap;
-}
 
 @tailwind base;
 @tailwind components;
@@ -101,8 +86,7 @@ h4 {
     @apply shadow-card-hover;
   }
 
-  /* Encabezado de sección con acento de marca. Usa la fuente de títulos
-     (Darky, o Comfortaa como respaldo) según el manual. */
+  /* Encabezado de sección con acento de marca. */
   .section-title {
     @apply relative pl-3 font-display text-xl font-semibold tracking-tight text-brand-900;
   }
@@ -111,9 +95,8 @@ h4 {
     @apply absolute left-0 top-1 h-[calc(100%-0.5rem)] w-1 rounded-full bg-accent-500;
   }
 
-  /* Datos técnicos (series, códigos, números de orden, valores). La
-     monoespaciada con espaciado tabular alinea las cifras en columnas,
-     que es justo donde brilla Source Code. */
+  /* Datos técnicos (series, códigos, números de orden, valores). El
+     espaciado tabular alinea las cifras en columnas. */
   .data-value {
     @apply font-mono tabular-nums;
     letter-spacing: 0;
@@ -128,9 +111,7 @@ h4 {
 .ticket-80mm {
   width: 72mm;
   padding: 3mm 2mm;
-  /* Misma fuente de marca que el resto del proyecto (Comfortaa,
-     autoalojada) — antes forzaba una monoespaciada de una versión anterior
-     del ticket, previa a que se unificara la tipografía. */
+  /* Misma fuente que el resto del proyecto (Arial) */
   font-family: theme('fontFamily.sans');
   /* Las térmicas rinden mejor con texto compacto y alto contraste */
   line-height: 1.25;

@@ -33,9 +33,8 @@ export default {
         cream: '#F8F0E0',
       },
       fontFamily: {
-        // Una sola fuente de marca para todo el proyecto (títulos,
-        // subtítulos, botones, tablas, formularios), autoalojada desde
-        // public/fonts (ver ese README para los nombres de archivo exactos).
+        // Una sola fuente para todo el proyecto (títulos, subtítulos,
+        // botones, tablas, formularios): Arial, fuente del sistema.
         //
         // Se mantienen las cuatro claves (display/heading/sans/mono) porque
         // ya están sembradas en clases por toda la interfaz (font-display,
@@ -43,10 +42,10 @@ export default {
         // Tailwind) — cambiar cada una habría significado tocar decenas de
         // archivos. Al apuntar las cuatro a la misma pila, el resultado
         // visual es una sola tipografía en todas partes, sin ese riesgo.
-        display: ['Comfortaa', 'system-ui', 'sans-serif'],
-        heading: ['Comfortaa', 'system-ui', 'sans-serif'],
-        sans: ['Comfortaa', 'system-ui', 'sans-serif'],
-        mono: ['Comfortaa', 'system-ui', 'sans-serif'],
+        display: ['Arial', 'Helvetica', 'sans-serif'],
+        heading: ['Arial', 'Helvetica', 'sans-serif'],
+        sans: ['Arial', 'Helvetica', 'sans-serif'],
+        mono: ['Arial', 'Helvetica', 'sans-serif'],
       },
       boxShadow: {
         card: '0 1px 2px 0 rgb(12 31 61 / 0.04), 0 4px 16px -4px rgb(12 31 61 / 0.08)',

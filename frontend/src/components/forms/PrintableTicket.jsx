@@ -6,13 +6,13 @@ import { QRCodeSVG } from 'qrcode.react';
 // el ticket sale sin logo, sin dejar un hueco roto.
 const LOGO_URL =
   import.meta.env.VITE_LOGO_LOGIN_URL || import.meta.env.VITE_COMPANY_LOGO_URL || '';
-const COMPANY_NAME = import.meta.env.VITE_COMPANY_NAME || 'Tekio';
+const COMPANY_NAME = import.meta.env.VITE_COMPANY_NAME || 'TechService';
 
 // Mismo dominio del portal que usa la app para la separación por
 // subdominios (ver App.jsx, misma variable y mismo respaldo). Aquí solo se
 // arma la URL completa con https://, ya que este componente no necesita
 // comparar hostnames, solo construir el enlace de destino del QR.
-const CLIENT_PORTAL_HOST = import.meta.env.VITE_CLIENT_PORTAL_DOMAIN || 'portal.tekiosoluciones.com';
+const CLIENT_PORTAL_HOST = import.meta.env.VITE_CLIENT_PORTAL_DOMAIN || 'portal.tuempresa.com';
 
 // Ticket dimensionado para impresora térmica de 3 pulgadas (rollo de 80 mm).
 // El área imprimible real de esas impresoras es ~72 mm, así que el contenido

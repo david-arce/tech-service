@@ -10,7 +10,7 @@ const LOGO_URLS = {
   sidebar: import.meta.env.VITE_LOGO_SIDEBAR_URL || '',
 };
 const FALLBACK_LOGO = import.meta.env.VITE_COMPANY_LOGO_URL || '';
-const COMPANY_NAME = import.meta.env.VITE_COMPANY_NAME || 'Tekio';
+const COMPANY_NAME = import.meta.env.VITE_COMPANY_NAME || 'TechService';
 
 const SIZES = {
   sm: { box: 'h-9 w-9', text: 'text-[9px]' },

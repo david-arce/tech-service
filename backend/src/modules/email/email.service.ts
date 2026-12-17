@@ -240,12 +240,12 @@ export class EmailService {
   // a las variables VITE_* del frontend, así que el dominio del portal se
   // configura aparte con su propia variable de entorno.
   private get clientPortalUrl(): string {
-    return (process.env.CLIENT_PORTAL_URL || 'https://portal.tekiosoluciones.com').replace(/\/$/, '');
+    return (process.env.CLIENT_PORTAL_URL || 'https://portal.tuempresa.com').replace(/\/$/, '');
   }
 
   private get branding() {
     return {
-      companyName: process.env.COMPANY_NAME || 'Tekio',
+      companyName: process.env.COMPANY_NAME || 'TechService',
       logoUrl: process.env.COMPANY_LOGO_URL || '',
       primaryColor: process.env.COMPANY_PRIMARY_COLOR || '#15305A',
       phone: process.env.COMPANY_PHONE || '',
