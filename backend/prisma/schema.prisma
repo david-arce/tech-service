@@ -1,0 +1,615 @@
+// Schema de base de datos - Sistema de gestión de servicios técnicos
+// Ejecutar: npx prisma migrate dev --name v2_portal_seguimiento_metas
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==========================================
+// USUARIOS Y ROLES
+// ==========================================
+
+enum RoleName {
+  ADMIN
+  TECNICO
+  RECEPCION
+}
+
+model Role {
+  id          String   @id @default(uuid())
+  name        RoleName @unique
+  description String?
+  users       User[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("roles")
+}
+
+model User {
+  id           String    @id @default(uuid())
+  fullName     String
+  email        String    @unique
+  passwordHash String
+  phone        String?
+  isActive     Boolean   @default(true)
+  roleId       String
+  role         Role      @relation(fields: [roleId], references: [id])
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  lastLoginAt  DateTime?
+
+  ordersCreated    ServiceOrder[]   @relation("OrderCreatedBy")
+  ordersAssigned   ServiceOrder[]   @relation("OrderAssignedTo")
+  ordersReceived   ServiceOrder[]   @relation("OrderReceivedBy")
+  ordersPerformed  ServiceOrder[]   @relation("OrderPerformedBy")
+  goals            ServiceGoal[]    @relation("GoalTechnician")
+  appointments     Appointment[]    @relation("AppointmentAssignedTo")
+  followUps        OrderFollowUp[]  @relation("FollowUpCreatedBy")
+  whatsappRepliesSent WhatsappMessage[] @relation("WhatsappRepliedBy")
+  refreshTokens    RefreshToken[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  revoked   Boolean  @default(false)
+
+  @@map("refresh_tokens")
+}
+
+// ==========================================
+// CLIENTES
+// ==========================================
+
+model Client {
+  id               String         @id @default(uuid())
+  documento        String         @unique
+  // Requerimiento: clientes que traen muchos equipos (empresas). Permite
+  // llevar trazabilidad agrupada de todos sus servicios.
+  isCompany        Boolean        @default(false)
+  companyName      String?
+  contactPerson    String?
+  notes            String?
+  nombre           String
+  apellidos        String
+  ciudad           String?
+  telefonoFijo     String?
+  telefonoCelular  String
+  email            String?
+  address          String // Dirección obligatoria al ingresar un equipo
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  equipment        Equipment[]
+  orders           ServiceOrder[]
+  appointments     Appointment[]
+  whatsappMessages WhatsappMessage[]
+
+  @@map("clients")
+}
+
+// ==========================================
+// LISTAS DE VALORES ESTRUCTURADAS EN BD
+// ==========================================
+
+model City {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@map("cities")
+}
+
+// Capacidades de memoria SD disponibles (2GB, 4GB...). Es lista de valores
+// en BD para que se puedan agregar capacidades nuevas sin tocar código.
+model SdCapacity {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@map("sd_capacities")
+}
+
+model Brand {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  models    EquipmentModel[]
+
+  @@map("brands")
+}
+
+// Modelos de equipo asociados a una marca. Se pueden crear al vuelo desde
+// el propio desplegable del formulario de ingreso (no hace falta ir a Ajustes).
+model EquipmentModel {
+  id        String   @id @default(uuid())
+  name      String
+  brandId   String
+  brand     Brand    @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@unique([brandId, name])
+  @@map("equipment_models")
+}
+
+// Tipos de servicio como lista de valores dinámica en BD (antes era un enum
+// fijo en el código). El ADMIN puede agregar/quitar tipos desde Ajustes sin
+// tocar código. `formKey` enlaza con el formulario dinámico del frontend.
+model ServiceTypeValue {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  formKey   String   @default("GENERICO")
+  // Si el servicio se puede prestar de forma remota. Cuando la orden se
+  // marca como REMOTO, solo se ofrecen los tipos con este flag activo.
+  allowsRemote Boolean @default(false)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@map("service_type_values")
+}
+
+// Modalidad del servicio para el agendamiento público: inicialmente
+// "Domicilio", con la flexibilidad de agregar "Presencial" u otras después.
+model ServiceModality {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  // Si requiere dirección del cliente (ej. domicilio sí, presencial no)
+  requiresAddress Boolean @default(false)
+  fee       Decimal? @db.Decimal(10, 2)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@map("service_modalities")
+}
+
+// ==========================================
+// EQUIPOS
+// ==========================================
+
+enum Priority {
+  BAJA
+  MEDIA
+  ALTA
+}
+
+model Equipment {
+  id               String          @id @default(uuid())
+  // Nombre del tipo de equipo. Se guarda como TEXTO (no como relación dura)
+  // para que el historial no se rompa si luego se desactiva ese tipo.
+  type             String
+  customType       String?
+  brand            String
+  model            String
+  serie            String?
+  password         String?
+  priority         Priority        @default(MEDIA)
+  conceptoInicial  String?
+  estadoActual     String?
+  caracteristicas  String?
+  // "Notas adicionales" pasa a llamarse "Accesorios entregados" en la UI
+  description      String?
+
+  // Campos adicionales que antes vivían en un formulario aparte de cámara.
+  // Ahora son campos normales del equipo cuya VISIBILIDAD se controla por
+  // tipo de equipo desde Ajustes (ver FieldGroup.visibleFields).
+  tecnologia         CameraTechnology?
+  // Capacidad de la memoria SD (2GB, 4GB, 8GB...). Es texto libre para que
+  // se puedan registrar capacidades nuevas sin tocar código.
+  memoriaSd          String?
+  codigoVerificacion String?
+  // Subtipo cuando el equipo es CCTV (cámara wifi, análoga, DVR/NVR, IP)
+  cctvSubtype        String?
+  // Usuario de acceso al equipo; complementa el campo password ya existente
+  username           String?
+  // Las fotografías se pueden adjuntar SIEMPRE, sin importar el tipo de equipo
+  photoUrls          String[]        @default([])
+  // Requerimiento: área de la empresa a la que pertenece el equipo
+  // (Contabilidad, Recepción, Bodega...). Sirve para distinguir y
+  // referenciar equipos cuando un cliente empresa tiene muchos. Opcional:
+  // los equipos existentes quedan sin área y nada cambia para personas.
+  area               String?
+
+  clientId         String
+  client           Client          @relation(fields: [clientId], references: [id])
+  printerDetails   PrinterDetails?
+  orders           ServiceOrder[]
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  @@map("equipment")
+}
+
+model PrinterDetails {
+  id                  String    @id @default(uuid())
+  equipmentId         String    @unique
+  equipment           Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  // Niveles de tinta por color, 0-100. El técnico los selecciona en un
+  // mini-gráfico de barras en la UI en vez de escribirlos a mano.
+  tintaNegro          Int?
+  tintaCyan           Int?
+  tintaMagenta        Int?
+  tintaAmarillo       Int?
+  mantenimientoFisico Boolean   @default(false)
+  limpiezaCabezales   Boolean   @default(false)
+  correccionAtascos   Boolean   @default(false)
+  cambioAlmohadillas  Boolean   @default(false)
+  resetContadores     Boolean   @default(false)
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@map("printer_details")
+}
+
+enum CameraTechnology {
+  ANALOGA
+  IP
+  WIFI
+}
+
+// Qué grupos de campos (impresora/cámara) se muestran al seleccionar cada
+// tipo de equipo; configurable desde Ajustes (solo ADMIN)
+// Grupo de campos reutilizable: define QUÉ campos del formulario de ingreso
+// se piden. Muchos tipos de equipo comparten exactamente los mismos campos
+// (ej. todas las cámaras), así que en vez de configurarlos uno por uno se
+// asignan a un grupo. `visibleFields` guarda las claves habilitadas, ej:
+//   ["brand","model","serie","tecnologia","memoriaSd","codigoVerificacion"]
+// Las fotografías NO se listan aquí porque están disponibles siempre.
+model FieldGroup {
+  id                String               @id @default(uuid())
+  name              String               @unique
+  description       String?
+  visibleFields     String[]             @default([])
+  // Bloque específico de impresoras (niveles de tinta, cabezales, etc.)
+  showPrinterFields Boolean              @default(false)
+  equipmentTypes    EquipmentTypeValue[]
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+
+  @@map("field_groups")
+}
+
+// Tipos de equipo como lista de valores dinámica. Se pueden crear desde
+// Ajustes o al vuelo desde el propio desplegable del formulario de ingreso.
+model EquipmentTypeValue {
+  id           String      @id @default(uuid())
+  name         String      @unique
+  fieldGroupId String?
+  fieldGroup   FieldGroup? @relation(fields: [fieldGroupId], references: [id], onDelete: SetNull)
+  isActive     Boolean     @default(true)
+  createdAt    DateTime    @default(now())
+
+  @@map("equipment_type_values")
+}
+
+// ==========================================
+// TIPOS DE SERVICIO
+// ==========================================
+
+// Modalidad en que se presta el servicio. REMOTO no requiere que el equipo
+// entre al taller, por eso en ese caso no se registran datos del equipo.
+enum ServiceMode {
+  REMOTO
+  PRESENCIAL
+  DOMICILIO
+}
+
+enum ServiceType {
+  MANTENIMIENTO_PC
+  MANTENIMIENTO_IMPRESORA
+  INSTALACION_PROGRAMAS
+  INSTALACION_LICENCIAS
+  DIAGNOSTICO
+  OTRO
+}
+
+enum OrderStatus {
+  RECIBIDO
+  DIAGNOSTICO
+  EN_PROCESO
+  ESPERANDO_REPUESTO
+  LISTO
+  ENTREGADO
+  CANCELADO
+}
+
+// ==========================================
+// ÓRDENES DE SERVICIO / TICKETS
+// ==========================================
+
+model ServiceOrder {
+  id            String      @id @default(uuid())
+  orderNumber   String      @unique
+  serviceType   ServiceType
+  // Requerimiento: remoto, presencial o a domicilio
+  serviceMode   ServiceMode @default(PRESENCIAL)
+  status        OrderStatus @default(RECIBIDO)
+
+  clientId    String
+  client      Client     @relation(fields: [clientId], references: [id])
+  // Opcional: hay servicios que NO involucran un equipo que ingrese al
+  // taller (ej. instalación de cámaras, tendido de red, montaje de un
+  // switch en sitio). En esos casos el trabajo se describe con los campos
+  // workDescription/serviceAddress de abajo.
+  equipmentId String?
+  equipment   Equipment? @relation(fields: [equipmentId], references: [id])
+
+  // Qué hay que hacer, para los servicios que no tienen un equipo asociado.
+  // Es la instrucción que lee el técnico asignado.
+  workDescription String?
+  // Dónde se realiza el trabajo, cuando no es en el laboratorio. Si queda
+  // vacío se entiende que es la dirección registrada del cliente.
+  serviceAddress  String?
+
+  // Fotos tomadas DURANTE este servicio (avance, antes/después, instalación
+  // terminada). Son distintas de Equipment.photoUrls, que describen el
+  // estado del equipo al ingresar: aquí van ligadas a la orden, así que
+  // funcionan también en servicios en sitio (que no tienen equipo) y no se
+  // mezclan entre visitas distintas del mismo equipo.
+  photoUrls       String[]  @default([])
+
+  formData Json
+
+  diagnosis    String?
+  solution     String?
+  // Requerimiento 8: el costo total = mano de obra + partes utilizadas.
+  // laborCost lo captura el técnico; partsCost y totalCost se recalculan
+  // automáticamente cada vez que cambian las partes o la mano de obra.
+  laborCost    Decimal?  @db.Decimal(10, 2)
+  partsCost    Decimal?  @db.Decimal(10, 2) @default(0)
+  totalCost    Decimal?  @db.Decimal(10, 2)
+  estimatedAt  DateTime?
+
+  serviceStartDate DateTime?
+  partsUsedFlag    Boolean     @default(false)
+  parts            OrderPart[]
+  followUps        OrderFollowUp[]
+
+  originAppointmentId String?      @unique
+  originAppointment   Appointment? @relation(fields: [originAppointmentId], references: [id])
+  isPriority          Boolean      @default(false)
+
+  createdById   String
+  createdBy     User    @relation("OrderCreatedBy", fields: [createdById], references: [id])
+  assignedToId  String?
+  assignedTo    User?   @relation("OrderAssignedTo", fields: [assignedToId], references: [id])
+
+  // Ciclo de vida: quién RECIBIÓ el equipo vs. quién REALIZÓ el servicio.
+  // Pueden ser personas distintas (ej. recepción recibe, técnico repara).
+  receivedById  String?
+  receivedBy    User?   @relation("OrderReceivedBy", fields: [receivedById], references: [id])
+  performedById String?
+  performedBy   User?   @relation("OrderPerformedBy", fields: [performedById], references: [id])
+
+  whatsappConfirmedAt DateTime?
+  emailSentAt         DateTime?
+
+  statusHistory OrderStatusHistory[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("service_orders")
+}
+
+model OrderStatusHistory {
+  id        String       @id @default(uuid())
+  orderId   String
+  order     ServiceOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status    OrderStatus
+  note      String?
+  changedAt DateTime     @default(now())
+
+  @@map("order_status_history")
+}
+
+model OrderPart {
+  id         String       @id @default(uuid())
+  orderId    String
+  order      ServiceOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  codigo     String
+  referencia String
+  // Requerimiento: cantidad de unidades de la misma referencia, para no
+  // registrar la misma parte varias veces. `valor` es el precio UNITARIO;
+  // el subtotal de la fila es cantidad × valor.
+  cantidad   Int          @default(1)
+  valor      Decimal      @db.Decimal(10, 2)
+  createdAt  DateTime     @default(now())
+
+  @@map("order_parts")
+}
+
+model OrderFollowUp {
+  id           String       @id @default(uuid())
+  orderId      String
+  order        ServiceOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  // Cada entrada de seguimiento pertenece a un estado concreto de la orden,
+  // así el técnico lleva una bitácora separada por etapa del servicio.
+  status       OrderStatus
+  activity     String
+  progressNote String?
+  createdById  String?
+  createdBy    User?        @relation("FollowUpCreatedBy", fields: [createdById], references: [id])
+  createdAt    DateTime     @default(now())
+
+  @@map("order_follow_ups")
+}
+
+// ==========================================
+// AGENDAMIENTO DE CITAS (portal público + interno)
+// ==========================================
+
+enum AppointmentStatus {
+  PROGRAMADA
+  CONFIRMADA
+  COMPLETADA
+  CANCELADA
+  NO_ASISTIO
+}
+
+enum AppointmentSource {
+  PUBLICO
+  INTERNO
+}
+
+model Appointment {
+  id           String  @id @default(uuid())
+  clientId     String?
+  client       Client? @relation(fields: [clientId], references: [id])
+
+  // Cédula/documento de identidad de quien agenda. Permite anclar la cita al
+  // historial del cliente si ya existe (o al crearlo cuando se convierta en orden).
+  documento        String
+  contactName      String
+  // Apellidos separados, para que coincida con la estructura del cliente
+  // y se puedan mapear directo al crear la orden de servicio.
+  contactLastName  String?
+  contactPhone     String
+  contactEmail String?
+
+  // Tipo de SERVICIO solicitado (antes era tipo de computador).
+  // Se guarda el nombre como texto: los tipos son una lista dinámica en BD.
+  serviceTypeName    String?
+  problemDescription String
+  address            String?
+  city               String?
+  homeServiceFee     Decimal?      @db.Decimal(10, 2)
+  // Modalidad elegida en el formulario público (Domicilio / Presencial / ...).
+  // Se guarda el nombre como texto para no romper el historial si luego se
+  // desactiva esa modalidad en Ajustes.
+  serviceModality    String?
+
+  source   AppointmentSource @default(INTERNO)
+  priority Boolean           @default(false)
+
+  assignedToId String?
+  assignedTo   User?             @relation("AppointmentAssignedTo", fields: [assignedToId], references: [id])
+  scheduledAt  DateTime
+  durationMin  Int               @default(30)
+  status       AppointmentStatus @default(PROGRAMADA)
+  notes        String?
+
+  resultingOrder ServiceOrder?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("appointments")
+}
+
+// ==========================================
+// CONFIGURACIÓN OPERATIVA (editable por el ADMIN desde Ajustes)
+// ==========================================
+
+// Fila única (singleton) con los parámetros de operación del negocio:
+// horario de atención, días cerrados, cupo diario y umbral de alertas.
+model AppSettings {
+  id                  String   @id @default("singleton")
+  // Horario de atención, en horas 0-23
+  workStartHour       Int      @default(8)
+  workEndHour         Int      @default(17)
+  // Días de la semana que NO se trabaja (0 = domingo ... 6 = sábado)
+  closedWeekdays      Int[]    @default([0])
+  // Fechas puntuales cerradas (festivos, vacaciones), en formato YYYY-MM-DD
+  closedDates         String[] @default([])
+  // Tope de citas por día. 0 = sin tope propio (manda la capacidad por franja)
+  maxAppointmentsPerDay Int    @default(0)
+  // Horas por defecto en un mismo estado antes de alertar. Se usa cuando un
+  // estado no tiene su propia regla en StatusAlertRule.
+  pendingAlertHours   Int      @default(24)
+  updatedAt           DateTime @updatedAt
+
+  @@map("app_settings")
+}
+
+// Umbral de alerta POR ESTADO: cuántas horas puede quedarse una orden en
+// cada estado antes de que se avise al técnico. Permite exigir más rapidez
+// en unos estados que en otros (ej. diagnóstico rápido, espera de repuesto
+// más holgada). Si un estado no tiene regla, se usa AppSettings.pendingAlertHours.
+model StatusAlertRule {
+  id        String      @id @default(uuid())
+  status    OrderStatus @unique
+  hours     Int
+  // Permite desactivar la alerta de un estado sin borrar la regla
+  isActive  Boolean     @default(true)
+  updatedAt DateTime    @updatedAt
+
+  @@map("status_alert_rules")
+}
+
+// ==========================================
+// BANDEJA DE WHATSAPP (conversación bidireccional)
+// ==========================================
+
+enum MessageDirection {
+  INBOUND  // el cliente le escribió a la empresa
+  OUTBOUND // la empresa le escribió al cliente (automático o manual)
+}
+
+// Cada fila es un mensaje individual, entrante o saliente. La "conversación"
+// no es una tabla aparte: se arma agrupando estos mensajes por teléfono.
+// Requerimiento: que un técnico pueda ver lo que el cliente respondió a una
+// confirmación automática y contestarle desde la misma app.
+model WhatsappMessage {
+  id          String            @id @default(uuid())
+  // Teléfono normalizado (solo dígitos, con indicativo), tal como lo entrega
+  // la API de Meta. Es la clave con la que se agrupan los mensajes en hilos.
+  phone       String
+  direction   MessageDirection
+  body        String
+  // "text" para la mayoría; se deja abierto por si más adelante se procesan
+  // otros tipos de mensaje entrante (imagen, documento, audio, etc.)
+  messageType String            @default("text")
+  // ID del mensaje en Meta, útil para no duplicar si el webhook reintenta
+  waMessageId String?           @unique
+  // Se enlaza al cliente si su teléfono coincide con uno ya registrado
+  clientId    String?
+  client      Client?           @relation(fields: [clientId], references: [id])
+  // Quién la envió, solo aplica a mensajes salientes manuales (no a los
+  // automáticos del sistema, que no quedan atribuidos a una persona)
+  sentById    String?
+  sentBy      User?             @relation("WhatsappRepliedBy", fields: [sentById], references: [id])
+  createdAt   DateTime          @default(now())
+
+  @@index([phone, createdAt])
+  @@map("whatsapp_messages")
+}
+
+// ==========================================
+// METAS Y CONTROL DE SERVICIOS
+// ==========================================
+
+// Metas de productividad. Pueden ser:
+//  - generales por tipo de servicio (userId = null), o
+//  - de productividad POR TÉCNICO (userId = id del técnico), que se muestran
+//    en su perfil individual para incentivar su desempeño.
+model ServiceGoal {
+  id          String       @id @default(uuid())
+  serviceType ServiceType?
+  userId      String?
+  user        User?        @relation("GoalTechnician", fields: [userId], references: [id], onDelete: Cascade)
+  period      String // "YYYY-MM", ej: "2026-07"
+  // Meta expresada en DINERO facturado (no en cantidad de servicios)
+  targetAmount Decimal     @db.Decimal(12, 2)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@unique([serviceType, userId, period])
+  @@map("service_goals")
+}
+
+

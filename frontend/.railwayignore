@@ -1,0 +1,16 @@
+# Railway respeta este archivo de forma independiente al .gitignore, sin
+# importar si el servicio tiene configurado un Root Directory distinto ni
+# si el proyecto se despliega sin un repositorio Git real (railway up).
+#
+# El .env local NUNCA debe subirse: trae VITE_FORCE_APP_MODE y otras
+# variables pensadas solo para previsualizar en tu máquina. Si viaja al
+# build de producción, Vite lo hornea en el bundle final sin que aparezca
+# en el panel de Variables de Railway, haciendo el problema muy difícil de
+# detectar (como ya pasó).
+.env
+.env.local
+.env.*.local
+
+node_modules/
+dist/
+.git/
